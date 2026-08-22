@@ -14,3 +14,8 @@ RETURNING *;
 SELECT feeds.name, feeds.url, users.name as user_name
 FROM feeds
 JOIN users on feeds.user_id = users.id;
+
+-- name: GetFeedByUrl :one
+SELECT *
+FROM feeds
+WHERE url = $1;

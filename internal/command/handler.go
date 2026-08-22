@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/octavio-js/gator/internal/database"
-	"github.com/octavio-js/gator/internal/state"
 	"github.com/octavio-js/gator/internal/rss"
+	"github.com/octavio-js/gator/internal/state"
 )
 
 func HandlerLogin(state *state.State, cmd Command) (e error) {
@@ -113,14 +113,23 @@ func HandlerAddFeed(state *state.State, cmd Command) (e error) {
 	}
 
 	newFeed := database.Feed{
-		ID: uuid.New(),
+		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		Name: name,
-		Url: url,
-		UserID: user.ID,
+		Name:      name,
+		Url:       url,
+		UserID:    user.ID,
 	}
 	state.DB.CreateFeed(context.Background(), database.CreateFeedParams(newFeed))
+
+	newFeedFollow := database.FeedFollow{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		UserID:    user.ID,
+		FeedID:    newFeed.ID,
+	}
+	state.DB.CreateFeedFollow(context.Background(), database.CreateFeedFollowParams(newFeedFollow))
 
 	fmt.Println("Feed added and connected to current user successfully!")
 	return nil
@@ -142,6 +151,61 @@ func HandlerFeeds(state *state.State, cmd Command) (e error) {
 		fmt.Printf(" * Feed url: %s", feed.Url)
 		fmt.Printf(" * User name: %s", feed.UserName)
 		fmt.Println("-------------------")
+	}
+
+	return nil
+}
+
+func HandlerFollow(state *state.State, cmd Command) (e error) {
+	if len(cmd.Arguments) < 1 {
+		return errors.New("no feed url given!")
+	}
+
+	url := cmd.Arguments[0]
+
+	feed, err := state.DB.GetFeedByUrl(context.Background(), url)
+	if err != nil {
+		return err
+	}
+
+	user, err := state.DB.GetUser(context.Background(), state.Cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	newFollow := database.FeedFollow{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		UserID:    user.ID,
+		FeedID:    feed.ID,
+	}
+	fF, err := state.DB.CreateFeedFollow(context.Background(), database.CreateFeedFollowParams(newFollow))
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("User '%s' now follows '%s'!\n", fF.UserName, fF.FeedName)
+	return nil
+}
+
+func HandlerFollowing(state *state.State, cmd Command) (e error) {
+	user, err := state.DB.GetUser(context.Background(), state.Cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	feeds, err := state.DB.GetFeedFollowsForUser(context.Background(), user.ID)
+	if err != nil {
+		return err
+	}
+
+	if len(feeds) == 0 {
+		return errors.New("no feeds found!")
+	}
+
+	for _, feed := range feeds {
+		fmt.Printf(" * Feed name: %s", feed.FeedName)
 	}
 
 	return nil

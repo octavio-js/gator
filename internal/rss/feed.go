@@ -18,7 +18,7 @@ func FetchFeed(ctx context.Context, feedURL string) (rssFeed *RSSFeed, e error) 
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return &RSSFeed{} ,err
+		return &RSSFeed{}, err
 	}
 	defer res.Body.Close()
 
