@@ -99,18 +99,13 @@ func HandlerAgg(state *state.State, cmd Command) (e error) {
 	return nil
 }
 
-func HandlerAddFeed(state *state.State, cmd Command) (e error) {
+func HandlerAddFeed(state *state.State, cmd Command, user database.User) (e error) {
 	if len(cmd.Arguments) < 2 {
 		return errors.New("not enough arguments given")
 	}
 
 	name := cmd.Arguments[0]
 	url := cmd.Arguments[1]
-
-	user, err := state.DB.GetUser(context.Background(), state.Cfg.CurrentUserName)
-	if err != nil {
-		return err
-	}
 
 	newFeed := database.Feed{
 		ID:        uuid.New(),
@@ -156,7 +151,7 @@ func HandlerFeeds(state *state.State, cmd Command) (e error) {
 	return nil
 }
 
-func HandlerFollow(state *state.State, cmd Command) (e error) {
+func HandlerFollow(state *state.State, cmd Command, user database.User) (e error) {
 	if len(cmd.Arguments) < 1 {
 		return errors.New("no feed url given!")
 	}
@@ -164,11 +159,6 @@ func HandlerFollow(state *state.State, cmd Command) (e error) {
 	url := cmd.Arguments[0]
 
 	feed, err := state.DB.GetFeedByUrl(context.Background(), url)
-	if err != nil {
-		return err
-	}
-
-	user, err := state.DB.GetUser(context.Background(), state.Cfg.CurrentUserName)
 	if err != nil {
 		return err
 	}
@@ -189,12 +179,7 @@ func HandlerFollow(state *state.State, cmd Command) (e error) {
 	return nil
 }
 
-func HandlerFollowing(state *state.State, cmd Command) (e error) {
-	user, err := state.DB.GetUser(context.Background(), state.Cfg.CurrentUserName)
-	if err != nil {
-		return err
-	}
-
+func HandlerFollowing(state *state.State, cmd Command, user database.User) (e error) {
 	feeds, err := state.DB.GetFeedFollowsForUser(context.Background(), user.ID)
 	if err != nil {
 		return err

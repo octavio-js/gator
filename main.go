@@ -11,6 +11,7 @@ import (
 	"github.com/octavio-js/gator/internal/command"
 	"github.com/octavio-js/gator/internal/config"
 	"github.com/octavio-js/gator/internal/database"
+	"github.com/octavio-js/gator/internal/middleware"
 	"github.com/octavio-js/gator/internal/state"
 )
 
@@ -42,10 +43,10 @@ func main() {
 	commands.Register("reset", command.HandlerReset)
 	commands.Register("users", command.HandlerUsers)
 	commands.Register("agg", command.HandlerAgg)
-	commands.Register("addfeed", command.HandlerAddFeed)
+	commands.Register("addfeed", middleware.MiddlewareLoggedIn(command.HandlerAddFeed))
 	commands.Register("feeds", command.HandlerFeeds)
-	commands.Register("follow", command.HandlerFollow)
-	commands.Register("following", command.HandlerFollowing)
+	commands.Register("follow", middleware.MiddlewareLoggedIn(command.HandlerFollow))
+	commands.Register("following", middleware.MiddlewareLoggedIn(command.HandlerFollowing))
 
 	if len(os.Args) < 2 {
 		newErr := errors.New("not enough arguments given")
