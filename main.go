@@ -42,6 +42,7 @@ func main() {
 	commands.Register("reset", command.HandlerReset)
 	commands.Register("users", command.HandlerUsers)
 	commands.Register("agg", command.HandlerAgg)
+	commands.Register("addfeed", command.HandlerAddFeed)
 
 	if len(os.Args) < 2 {
 		newErr := errors.New("not enough arguments given")

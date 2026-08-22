@@ -96,6 +96,32 @@ func HandlerAgg(state *state.State, cmd Command) (e error) {
 	}
 
 	fmt.Println(feed)
+	return nil
+}
 
+func HandlerAddFeed(state *state.State, cmd Command) (e error) {
+	if len(cmd.Arguments) < 2 {
+		return errors.New("not enough arguments given")
+	}
+
+	name := cmd.Arguments[0]
+	url := cmd.Arguments[1]
+
+	user, err := state.DB.GetUser(context.Background(), state.Cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	newFeed := database.Feed{
+		ID: uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name: name,
+		Url: url,
+		UserID: user.ID,
+	}
+	state.DB.CreateFeed(context.Background(), database.CreateFeedParams(newFeed))
+
+	fmt.Println("Feed added and connected to current user successfully!")
 	return nil
 }
