@@ -64,3 +64,25 @@ func HandlerReset(state *state.State, cmd Command) (err error) {
 	fmt.Println("All users from the database have been deleted!")
 	return nil
 }
+
+func HandlerUsers(state *state.State, cmd Command) (err error) {
+	usernames, getErr := state.DB.GetUsers(context.Background())
+	if getErr != nil {
+		return getErr
+	}
+
+	if len(usernames) == 0 {
+		fmt.Println("No users in the database!")
+		return nil
+	}
+
+	for _, username := range usernames {
+		str := fmt.Sprintf("* %s", username)
+		if username == state.Cfg.CurrentUserName {
+			str += " (current)"
+		}
+		fmt.Println(str)
+	}
+
+	return nil
+}
