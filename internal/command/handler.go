@@ -41,7 +41,7 @@ func HandlerRegister(state *state.State, cmd Command) (err error) {
 		UpdatedAt: time.Now(),
 		Name: cmd.Arguments[0],
 	}
-	user, createErr := state.DB.CreateUser(context.Background(), database.CreateUserParams(newUser))
+	_, createErr := state.DB.CreateUser(context.Background(), database.CreateUserParams(newUser))
 	if createErr != nil {
 		return createErr
 	}
@@ -52,6 +52,15 @@ func HandlerRegister(state *state.State, cmd Command) (err error) {
 	}
 
 	fmt.Printf("User '%s' was created successfully!\n", cmd.Arguments[0])
-	fmt.Println(user)
+	return nil
+}
+
+func HandlerReset(state *state.State, cmd Command) (err error) {
+	deleteErr := state.DB.DeleteUsers(context.Background())
+	if deleteErr != nil {
+		return deleteErr
+	}
+
+	fmt.Println("All users from the database have been deleted!")
 	return nil
 }

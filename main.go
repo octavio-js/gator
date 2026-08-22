@@ -39,6 +39,7 @@ func main() {
 	commands := command.NewCommands()
 	commands.Register("login", command.HandlerLogin)
 	commands.Register("register", command.HandlerRegister)
+	commands.Register("reset", command.HandlerReset)
 
 	if len(os.Args) < 2 {
 		newErr := errors.New("not enough arguments given")
