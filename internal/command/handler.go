@@ -10,9 +10,10 @@ import (
 
 	"github.com/octavio-js/gator/internal/database"
 	"github.com/octavio-js/gator/internal/state"
+	"github.com/octavio-js/gator/internal/rss"
 )
 
-func HandlerLogin(state *state.State, cmd Command) (err error) {
+func HandlerLogin(state *state.State, cmd Command) (e error) {
 	if len(cmd.Arguments) == 0 {
 		return errors.New("no username given")
 	}
@@ -30,16 +31,16 @@ func HandlerLogin(state *state.State, cmd Command) (err error) {
 	return nil
 }
 
-func HandlerRegister(state *state.State, cmd Command) (err error) {
+func HandlerRegister(state *state.State, cmd Command) (e error) {
 	if len(cmd.Arguments) == 0 {
 		return errors.New("no name given")
 	}
 
 	newUser := database.User{
-		ID: uuid.New(),
+		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		Name: cmd.Arguments[0],
+		Name:      cmd.Arguments[0],
 	}
 	_, createErr := state.DB.CreateUser(context.Background(), database.CreateUserParams(newUser))
 	if createErr != nil {
@@ -55,7 +56,7 @@ func HandlerRegister(state *state.State, cmd Command) (err error) {
 	return nil
 }
 
-func HandlerReset(state *state.State, cmd Command) (err error) {
+func HandlerReset(state *state.State, cmd Command) (e error) {
 	deleteErr := state.DB.DeleteUsers(context.Background())
 	if deleteErr != nil {
 		return deleteErr
@@ -65,7 +66,7 @@ func HandlerReset(state *state.State, cmd Command) (err error) {
 	return nil
 }
 
-func HandlerUsers(state *state.State, cmd Command) (err error) {
+func HandlerUsers(state *state.State, cmd Command) (e error) {
 	usernames, getErr := state.DB.GetUsers(context.Background())
 	if getErr != nil {
 		return getErr
@@ -83,6 +84,18 @@ func HandlerUsers(state *state.State, cmd Command) (err error) {
 		}
 		fmt.Println(str)
 	}
+
+	return nil
+}
+
+func HandlerAgg(state *state.State, cmd Command) (e error) {
+	url := "https://www.wagslane.dev/index.xml"
+	feed, err := rss.FetchFeed(context.Background(), url)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println(feed)
 
 	return nil
 }
