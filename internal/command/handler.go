@@ -2,8 +2,10 @@ package command
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -89,14 +91,23 @@ func HandlerUsers(state *state.State, cmd Command) (e error) {
 }
 
 func HandlerAgg(state *state.State, cmd Command) (e error) {
-	url := "https://www.wagslane.dev/index.xml"
-	feed, err := rss.FetchFeed(context.Background(), url)
+	if len(cmd.Arguments) < 1 {
+		return errors.New("no time between requests given!")
+	}
+
+	timeBetweenReqs, err := time.ParseDuration(cmd.Arguments[0])
 	if err != nil {
 		return err
 	}
+	fmt.Println("Collecting feeds every", timeBetweenReqs, "...")
 
-	fmt.Println(feed)
-	return nil
+	ticker := time.NewTicker(timeBetweenReqs)
+	for ; ; <-ticker.C {
+		err := rss.ScrapeFeeds(state)
+		if err != nil {
+			return err
+		}
+	}
 }
 
 func HandlerAddFeed(state *state.State, cmd Command, user database.User) (e error) {
@@ -108,12 +119,13 @@ func HandlerAddFeed(state *state.State, cmd Command, user database.User) (e erro
 	url := cmd.Arguments[1]
 
 	newFeed := database.Feed{
-		ID:        uuid.New(),
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-		Name:      name,
-		Url:       url,
-		UserID:    user.ID,
+		ID:            uuid.New(),
+		CreatedAt:     time.Now(),
+		UpdatedAt:     time.Now(),
+		Name:          name,
+		Url:           url,
+		UserID:        user.ID,
+		LastFetchedAt: sql.NullTime{},
 	}
 	state.DB.CreateFeed(context.Background(), database.CreateFeedParams(newFeed))
 
@@ -211,6 +223,56 @@ func HandlerUnfollow(state *state.State, cmd Command, user database.User) (e err
 	err = state.DB.DeleteFeedFollow(context.Background(), database.DeleteFeedFollowParams{FeedID: feed.ID, UserID: user.ID})
 	if err != nil {
 		return err
+	}
+
+	return nil
+}
+
+func HandlerBrowse(state *state.State, cmd Command) (e error) {
+	if len(cmd.Arguments) > 1 {
+		return errors.New("too many arguments given")
+	}
+
+	limit := 2
+	if len(cmd.Arguments) == 1 {
+		l, err := strconv.Atoi(cmd.Arguments[0])
+		if err != nil {
+			return err
+		}
+		limit = l
+	}
+
+	user, err := state.DB.GetUser(context.Background(), state.Cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	posts, err := state.DB.GetPostsForUser(context.Background(), database.GetPostsForUserParams{
+		UserID: user.ID,
+		Limit:  int32(limit),
+	})
+	if err != nil {
+		return err
+	}
+
+	if len(posts) == 0 {
+		fmt.Println("No posts found.")
+		return nil
+	}
+
+	for _, post := range posts {
+		fmt.Println("-------------------")
+		if post.Title.Valid {
+			fmt.Printf("Title: %s\n", post.Title.String)
+		}
+		if post.Url.Valid {
+			fmt.Printf("URL: %s\n", post.Url.String)
+		}
+		if post.Description.Valid {
+			fmt.Printf("Description: %s\n", post.Description.String)
+		}
+		fmt.Printf("Published: %s\n", post.PublishedAt.Format(time.RFC1123))
+		fmt.Println("-------------------")
 	}
 
 	return nil

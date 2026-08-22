@@ -48,6 +48,7 @@ func main() {
 	commands.Register("follow", middleware.MiddlewareLoggedIn(command.HandlerFollow))
 	commands.Register("following", middleware.MiddlewareLoggedIn(command.HandlerFollowing))
 	commands.Register("unfollow", middleware.MiddlewareLoggedIn(command.HandlerUnfollow))
+	commands.Register("browse", command.HandlerBrowse)
 
 	if len(os.Args) < 2 {
 		newErr := errors.New("not enough arguments given")
