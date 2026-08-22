@@ -47,6 +47,7 @@ func main() {
 	commands.Register("feeds", command.HandlerFeeds)
 	commands.Register("follow", middleware.MiddlewareLoggedIn(command.HandlerFollow))
 	commands.Register("following", middleware.MiddlewareLoggedIn(command.HandlerFollowing))
+	commands.Register("unfollow", middleware.MiddlewareLoggedIn(command.HandlerUnfollow))
 
 	if len(os.Args) < 2 {
 		newErr := errors.New("not enough arguments given")

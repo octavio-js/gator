@@ -195,3 +195,23 @@ func HandlerFollowing(state *state.State, cmd Command, user database.User) (e er
 
 	return nil
 }
+
+func HandlerUnfollow(state *state.State, cmd Command, user database.User) (e error) {
+	if len(cmd.Arguments) < 1 {
+		return errors.New("no url parameter given!")
+	}
+
+	url := cmd.Arguments[0]
+
+	feed, err := state.DB.GetFeedByUrl(context.Background(), url)
+	if err != nil {
+		return err
+	}
+
+	err = state.DB.DeleteFeedFollow(context.Background(), database.DeleteFeedFollowParams{FeedID: feed.ID, UserID: user.ID})
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
