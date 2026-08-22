@@ -125,3 +125,24 @@ func HandlerAddFeed(state *state.State, cmd Command) (e error) {
 	fmt.Println("Feed added and connected to current user successfully!")
 	return nil
 }
+
+func HandlerFeeds(state *state.State, cmd Command) (e error) {
+	feeds, err := state.DB.GetFeeds(context.Background())
+	if err != nil {
+		return err
+	}
+
+	if len(feeds) == 0 {
+		return errors.New("no feeds connected to this user!")
+	}
+
+	for _, feed := range feeds {
+		fmt.Println("-------------------")
+		fmt.Printf(" * Feed name: %s", feed.Name)
+		fmt.Printf(" * Feed url: %s", feed.Url)
+		fmt.Printf(" * User name: %s", feed.UserName)
+		fmt.Println("-------------------")
+	}
+
+	return nil
+}
